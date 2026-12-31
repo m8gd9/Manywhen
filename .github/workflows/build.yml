@@ -1,0 +1,36 @@
+name: Manywhen
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            file: manywhen
+            platform: linux-x86_64
+          - os: windows-2025
+            file: Manywhen.exe
+            platform: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup toolchain install stable --profile minimal
+      - run: python build.py -j 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Manywhen-${{ matrix.platform }}
+          path: dist/${{ matrix.file }}
+          if-no-files-found: error
